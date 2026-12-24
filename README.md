@@ -1,6 +1,6 @@
 # Bingo du réveillon
 
-**Jouer : https://geekolas.github.io/Bingo-No-l/**
+**Jouer : https://geekolas.github.io/Bingo-Noel-reac/**
 
 Bingo satirique des clichés entendus au repas de Noël. Chaque téléphone a sa grille de 16 phrases et garde son score localement, sans compte ni serveur.
 

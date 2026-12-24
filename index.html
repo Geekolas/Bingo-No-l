@@ -29,8 +29,9 @@ header p{margin:4px 0 0}
 #grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px;background:var(--fir);border-radius:14px;box-shadow:0 6px 0 var(--dark)}
 button,input{font:inherit}button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.cell{position:relative;aspect-ratio:1/1.22;padding:5px 3px 21px;border:0;border-radius:8px;background:var(--cream);color:var(--ink);
+.cell{position:relative;aspect-ratio:1/1.32;padding:5px 3px 21px;border:0;border-radius:8px;background:var(--cream);color:var(--ink);
 font-weight:600;font-size:clamp(14px,4vw,20px);line-height:1.05;display:grid;place-items:center;overflow:hidden;-webkit-hyphens:auto;hyphens:auto;-webkit-tap-highlight-color:transparent}
+.cell.long{font-size:clamp(13px,3.6vw,18px);line-height:1}
 .cell i{position:absolute;bottom:3px;left:0;right:0;font-style:normal;font-size:14px;line-height:16px;color:#8c1525}
 .cell[aria-pressed=true]{background:var(--gold)}
 .cell[aria-pressed=true] i{font-weight:700;color:var(--ink)}
@@ -91,26 +92,28 @@ li button{flex:none;min-height:44px;border:0;background:none;color:#8c1525;font-
 const $ = id => document.getElementById(id);
 const KEY = 'bingo-noel-v1', SIZE = 4, N = SIZE * SIZE;
 // Dans chaque famille, les phrases sont rangées par valeur en points.
+// Un tableau regroupe des variantes : une seule, tirée au hasard, peut apparaître dans une grille.
 const FAMILIES = {
   sexisme: ['Sexisme', {
-    10: ["Souris un peu !", "Femme au volant…", "Et le bébé, c'est pour quand ?", "Les filles, vous débar\u00adrassez ?", "T'as tes règles ou quoi ?"],
-    20: ["Les fémi\u00adnistes vont trop loin", "On peut plus draguer !", "MeToo, ça suffit", "Pas tous les hommes !", "Un vrai travail d'homme"],
-    30: ["Elle est sortie habillée comme ça ?", "Un homme, ça a des besoins", "Elle a couché pour réussir"],
+    10: [["Souris un peu !", "Elle est plus jolie quand elle sourit"], "Femme au volant…", "Et le bébé, c'est pour quand ?", "Les filles, vous débar\u00adrassez ?", ["T'as tes règles ou quoi ?", "C'est sûrement pas la bonne période du mois"],
+      "Le rose c'est pour les filles et le bleu pour les garçons", "Une poupée ? Mais c'est un garçon !", "La dînette, c'est pour les filles"],
+    20: ["Les fémi\u00adnistes vont trop loin", "On peut plus draguer !", "MeToo, ça suffit", "Pas tous les hommes !", "Un vrai travail d'homme", "Les garçons, ça préfère les voitures", "Une petite cuisine, pour faire comme maman"],
+    30: ["Elle est sortie habillée comme ça ?", "Un homme, ça a des besoins", "Elle a couché pour réussir", "Joue pas à ça, t'es pas une fille"],
     50: ["Elle l'a bien cherché", "Sa place est à la cuisine"]}],
   racisme: ['Racisme ordinaire', {
     10: ["Je suis pas raciste, mais…", "C'est leur culture", "Tu viens d'où, vraiment ?"],
-    20: ["J'ai un ami noir", "Ils s'intègrent pas", "Elle parle bien français !", "Ils profitent des aides", "Et un prénom français ?"],
+    20: ["J'ai un ami noir", "Ils s'intègrent pas", "Elle parle bien français !", "Ils profitent des aides", "C'est pas un prénom français"],
     30: ["On n'est plus chez nous", "Et le racisme anti-blanc ?", "Y en a des bien"],
     50: ["Le grand rempla\u00adcement", "Qu'ils rentrent chez eux", "Ils ont ça dans le sang"]}],
   droite: ['De droite et réac', {
     10: ["On peut plus rien dire", "C'était mieux avant", "C'est les wokes", "Les assistés", "On paie trop d'impôts", "Encore en grève !", "Les jeunes veulent plus bosser", "Quand on veut, on peut"],
     20: ["Je l'ai vu sur CNews", "La gauche caviar", "Les écolos, tous des ayatollahs", "De Gaulle, lui au moins…", "Rendez-nous le service militaire", "Les fonction\u00adnaires, ces feignants"],
-    30: ["Il leur faudrait une bonne guerre", "Y a plus d'autorité, une claque et hop", "Faut un vrai chef"],
+    30: ["Il leur faudrait une bonne guerre", ["Y a plus d'autorité, une claque et hop", "Ils ont pas reçu assez de baffes quand ils étaient petits", "Y a des baffes qui se perdent"], "Faut un vrai chef"],
     50: ["Et la peine de mort ?", "Pétain a aussi fait du bien"]}],
   lgbt: ['Homophobie et transphobie', {
-    10: ["Iel, c'est quoi ça ?", "C'est une mode"],
-    20: ["Ils font ce qu'ils veulent, mais…", "Ça se voit qu'il en est"],
-    30: ["Et c'est qui, l'homme ?", "Faut pas l'afficher", "Y a que deux sexes"],
+    10: ["Iel, c'est quoi ça ?", "C'est une mode", "C'est juste une phase", "J'ai rien contre, j'ai un ami gay", "On en voit partout à la télé"],
+    20: ["Ils font ce qu'ils veulent, mais…", "Ça se voit qu'il en est", "Tant qu'ils font ça chez eux", "T'as pas encore trouvé le bon", "Un enfant, il faut un papa et une maman"],
+    30: ["Et c'est qui, l'homme ?", "Faut pas l'afficher", "Y a que deux sexes", "Pour moi ce sera toujours un homme / une femme", "C'est pas naturel", "Il est gay ? Quel gâchis !"],
     50: ["Le lobby LGBT", "Ça se soigne"]}]
 };
 const LINES = [];
@@ -136,7 +139,7 @@ function shuffle(a) {
 // Même mélange de points pour tout le monde, afin que les scores se comparent.
 function deal() {
   const pool = shuffle(state.cats.flatMap(c => Object.entries(FAMILIES[c][1])
-    .flatMap(([p, list]) => list.map(t => ({t, p: +p})))));
+    .flatMap(([p, list]) => list.map(t => ({t: Array.isArray(t) ? shuffle(t)[0] : t, p: +p})))));
   const own = shuffle(state.custom).slice(0, 5).map(t => ({t, p: 20}));
   if (pool.length + own.length < N) return false;
   const cells = [...own], quota = {10: 6, 20: 5 - own.length, 30: 3, 50: 2};
@@ -162,6 +165,7 @@ function render() {
   const inLine = new Set(doneLines().flat());
   [...$('grid').children].forEach((b, i) => {
     b.firstChild.textContent = state.cells[i].t;
+    b.classList.toggle('long', state.cells[i].t.length > 34);
     b.lastChild.textContent = state.cells[i].p + ' pts';
     b.setAttribute('aria-pressed', state.on.includes(i));
     b.classList.toggle('line', inLine.has(i));
